@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-15",
-  "dataVersion": 106,
+  "lastUpdated": "2026-12-16",
+  "dataVersion": 107,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -199,7 +199,7 @@
       "id": "cgd",
       "name": "Caixa Geral de Depósitos",
       "expiryDate": null,
-      "url": "https://www.cgd.pt/Particulares/Contas/Pages/Conta-Caixa.aspx",
+      "url": "https://www.cgd.pt",
       "status": "active",
       "statusLabel": "Domiciliação de Ordenado",
       "minSalary": 700,
