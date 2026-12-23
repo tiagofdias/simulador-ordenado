@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-22",
-  "dataVersion": 114,
+  "lastUpdated": "2026-12-23",
+  "dataVersion": 115,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -280,7 +280,7 @@
       "id": "creditoagricola",
       "name": "Crédito Agrícola",
       "expiryDate": null,
-      "url": "https://www.creditoagricola.pt/para-mim/contas/conta-ordenado",
+      "url": "https://www.creditoagricola.pt",
       "status": "active",
       "statusLabel": "Domiciliação de Ordenado",
       "minSalary": 700,
