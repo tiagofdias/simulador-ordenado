@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "update": "node updater/update.js",
-    "serve": "npx -y serve@latest ."
+    "serve": "npx -y serve@latest .",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "cheerio": "^1.0.0",
     "node-fetch": "^3.3.2"
   }

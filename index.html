@@ -805,6 +805,12 @@ footer {
         <!-- Cards populated by JS -->
       </div>
 
+      <div class="clean-conditions-box" id="detectedSection" style="margin-top:1rem;" hidden>
+        <div id="detectedTitle" class="clean-conditions-title">Campanhas novas, ainda fora do ranking</div>
+        <div id="detectedList"></div>
+        <p id="unverifiedNote" style="font-size:0.8rem;color:var(--text-secondary);"></p>
+      </div>
+
     </section>
 
   </div>
@@ -849,6 +855,27 @@ const IS_RATE = 0.04; // Imposto do Selo 4%
 
 let BANKS_DATA = [];
 let CA_DATA = null;
+let DETECTED = [];
+let UNVERIFIED = [];
+
+// Parte dos textos vem das páginas dos bancos: nunca entra no HTML sem ser escapada
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+}
+
+function renderDetected() {
+  const section = document.getElementById('detectedSection');
+  section.hidden = DETECTED.length === 0 && UNVERIFIED.length === 0;
+  document.getElementById('detectedTitle').hidden = DETECTED.length === 0;
+  document.getElementById('detectedList').innerHTML = DETECTED.map(c => `
+    <div class="kv-condition-row">
+      <span class="kv-key">${esc(c.bankName)}</span>
+      <span class="kv-val">${esc(c.title)} · até ${esc(c.endDate.split('-').reverse().join('/'))} ·
+        <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit;">Ver condições no banco</a></span>
+    </div>`).join('');
+  document.getElementById('unverifiedNote').textContent = UNVERIFIED.length
+    ? `Não foi possível consultar hoje: ${UNVERIFIED.join(', ')}. Confirma no site do banco se há campanhas novas.` : '';
+}
 
 function formatMoney(num) {
   if (num === null || num === undefined || isNaN(num)) return '—';
@@ -984,6 +1011,10 @@ async function loadData() {
     
     BANKS_DATA = data.banks;
     CA_DATA = data.caRate;
+    const now = new Date().toISOString().slice(0, 10);
+    DETECTED = (data.detectedCampaigns || []).filter(c => c.endDate >= now);
+    UNVERIFIED = data.unverifiedBanks || [];
+    renderDetected();
 
     const [year, month, day] = data.lastUpdated.split('-').map(Number);
     const dateObj = new Date(year, month - 1, day);
@@ -1126,7 +1157,7 @@ function render() {
           <div class="amount-header">Voucher Estimado</div>
           <div class="amount-main voucher">${formatMoney(finalValue)}</div>
         </div>
-        <div class="amount-sub">Cartão Continente</div>
+        <div class="amount-sub">${esc(bank.bonusLabel || 'Cartão Continente')}</div>
       `;
     } else if (bank.bonusType === 'voucher_amazon') {
       amountHtml = `
@@ -1151,7 +1182,7 @@ function render() {
       breakdownHtml = `
         <div class="financial-breakdown-box">
           <div class="breakdown-row">
-            <span class="breakdown-label"><strong>Bónus Bruto Prometido</strong> (${bank.bonusNote})</span>
+            <span class="breakdown-label"><strong>Bónus Bruto Prometido</strong> (${esc(bank.bonusNote)})</span>
             <span class="val-plus">+${formatMoney(grossBonus)}</span>
           </div>
           <div class="breakdown-row">
@@ -1170,16 +1201,16 @@ function render() {
     // STRUCTURED KEY-VALUE GRID FOR CLEAN VISUAL CONDITIONS
     const cleanNotesHtml = `
       <div class="clean-conditions-box">
-        <div class="clean-conditions-title">Requisitos & Condições — ${bank.name}</div>
+        <div class="clean-conditions-title">Requisitos & Condições — ${esc(bank.name)}</div>
         
         <div class="kv-condition-row">
           <span class="kv-key">Transferência</span>
-          <span class="kv-val">${bank.conditionNote}</span>
+          <span class="kv-val">${esc(bank.conditionNote)}</span>
         </div>
         
         <div class="kv-condition-row">
           <span class="kv-key">Novo Cliente</span>
-          <span class="kv-val">${bank.newClientNote}</span>
+          <span class="kv-val">${esc(bank.newClientNote)}</span>
         </div>
 
         ${clawbackPenalty > 0 ? `
@@ -1201,7 +1232,7 @@ function render() {
         <div class="card-header">
           <div class="card-title-group">
             ${rankBadgeHtml}
-            <div class="bank-title">${bank.name} ${eligibilityBadge}</div>
+            <div class="bank-title">${esc(bank.name)} ${eligibilityBadge}</div>
           </div>
           <div class="amount-box">
             ${amountHtml}
@@ -1213,10 +1244,10 @@ function render() {
 
         <div class="card-actions">
           <div class="expiry-text">
-            Campanha: <strong style="color:var(--text-primary);">${bank.statusLabel}</strong>
+            Campanha: <strong style="color:var(--text-primary);">${esc(bank.statusLabel)}</strong>
           </div>
-          <a href="${bank.url}" target="_blank" rel="noopener" class="btn-cta">
-            Aderir no ${bank.name}
+          <a href="${esc(bank.url)}" target="_blank" rel="noopener" class="btn-cta">
+            Aderir no ${esc(bank.name)}
           </a>
         </div>
       </div>

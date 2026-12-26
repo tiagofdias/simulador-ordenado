@@ -3,10 +3,13 @@
  * 
  * Este script corre diariamente via GitHub Actions e:
  * 0. Valida os URLs de todos os bancos — corrige automaticamente links partidos
- * 1. Consulta os sites oficiais dos bancos para verificar se as campanhas mudaram
- * 2. Consulta a taxa dos Certificados de Aforro no IGCP
- * 3. Atualiza o ficheiro data/banks.json se houver alterações
+ * 1. Consulta a taxa dos Certificados de Aforro no IGCP
+ * 2. Procura campanhas de ordenado em cada banco (ver campaigns.js) e, com
+ *    ANTHROPIC_API_KEY, lê as condições e põe-nas no ranking (ver extract.js)
+ * 3. Atualiza o ficheiro data/banks.json
  * 4. Gera um log de cada execução
+ *
+ * Com --dry-run não escreve nada: só mostra o que encontrou.
  * 
  * A abordagem é "best-effort": tenta extrair dados automaticamente,
  * mas se falhar (ex: site mudou de estrutura), mantém os dados anteriores
@@ -17,6 +20,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import * as cheerio from 'cheerio';
+import Anthropic from '@anthropic-ai/sdk';
+import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, isKnownCampaign, mergeDetected } from './campaigns.js';
+import { applyOffer, extractOffer, validateOffer } from './extract.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -24,6 +30,8 @@ const ROOT = join(__dirname, '..');
 const DATA_PATH = join(ROOT, 'data', 'banks.json');
 const CONFIG_PATH = join(__dirname, 'config.json');
 const LOGS_DIR = join(__dirname, 'logs');
+const DRY_RUN = process.argv.includes('--dry-run');
+const MAX_PAGES_PER_BANK = 8;
 
 // ─── Ensure logs directory exists ───
 if (!existsSync(LOGS_DIR)) mkdirSync(LOGS_DIR, { recursive: true });
@@ -102,6 +110,7 @@ async function checkUrlHealth(url, config) {
     });
 
     clearTimeout(timer);
+    if (!resp.ok) throw new Error(`HEAD ${resp.status}`);
     return { ok: resp.ok, status: resp.status, redirected: resp.redirected, finalUrl: resp.url };
   } catch (err) {
     // Some servers reject HEAD — retry with GET
@@ -337,37 +346,33 @@ async function fetchCARate(config) {
   }
 }
 
-// ─── Check each bank's page ───
-async function checkBank(bankId, bankData, config) {
-  const source = config.sources[bankId];
-  if (!source) {
-    log(`  ⏭ Sem fonte configurada para ${bankId}`);
-    return null;
+// ─── Look for salary campaigns on a bank's site ───
+async function scanBank(bank, source, config, today) {
+  log(`🏦 A verificar ${bank.name}...`);
+  const homepage = new URL(source.url).origin + '/';
+  const queue = [...new Set([source.url, ...(source.campaignPages || []), homepage])];
+  const loaded = new Map();
+  const campaigns = [];
+
+  for (let i = 0; i < queue.length && i < MAX_PAGES_PER_BANK; i++) {
+    const url = queue[i];
+    try {
+      const html = await fetchWithRetry(url, config, 1);
+      loaded.set(url, html);
+      for (const link of findCampaignLinks(html, url)) if (!queue.includes(link)) queue.push(link);
+      const campaign = detectCampaign({ html, url, today });
+      if (campaign) {
+        campaigns.push({ bankId: bank.id, bankName: bank.name, ...campaign });
+        log(`  🎯 Campanha em ${url}: "${campaign.title}" · até ${campaign.endDate} · prémio ${campaign.amounts.join('/') || '?'} €`);
+      } else {
+        log(`  📄 Sem campanha de ordenado com prazo: ${url}`);
+      }
+    } catch (err) {
+      log(`  ❌ ${url}: ${err.message}`);
+    }
+    await new Promise(r => setTimeout(r, 1000));
   }
-
-  log(`🏦 A verificar ${bankData.name}...`);
-
-  try {
-    const html = await fetchWithRetry(source.url, config);
-    const analysis = checkPageForCampaign(html, bankId);
-
-    log(`  📄 Título: ${analysis.pageTitle}`);
-    log(`  📊 Status: ${analysis.status}`);
-    if (analysis.dates.length > 0) {
-      log(`  📅 Datas encontradas: ${analysis.dates.map(d => d.toISOString().split('T')[0]).join(', ')}`);
-    }
-    if (analysis.bonusValues.length > 0) {
-      log(`  💰 Valores de bónus: ${analysis.bonusValues.join(', ')} €`);
-    }
-    if (analysis.rates.length > 0) {
-      log(`  📈 Taxas encontradas: ${analysis.rates.join(', ')}%`);
-    }
-
-    return analysis;
-  } catch (err) {
-    log(`  ❌ Erro ao verificar ${bankData.name}: ${err.message}`);
-    return null;
-  }
+  return { loaded, campaigns };
 }
 
 // ─── Main update logic ───
@@ -416,79 +421,90 @@ async function main() {
     }
   }
 
-  // 2. Check each bank
-  const today = new Date();
+  // 2. Look for campaigns in each bank
+  const today = new Date().toISOString().split('T')[0];
   for (const bank of data.banks) {
-    const analysis = await checkBank(bank.id, bank, config);
+    if (expireByDate(bank, today)) {
+      hasChanges = true;
+      changes.push(`${bank.name}: campanha terminada em ${bank.expiryDate}`);
+    }
+  }
 
-    if (!analysis) continue;
+  const found = [];
+  const loadedUrls = new Set();
+  const unverified = [];
+  // Sites diferentes em paralelo; dentro de cada site, uma página de cada vez
+  const scans = await Promise.all(data.banks
+    .filter(b => config.sources[b.id])
+    .map(async bank => ({ bank, source: config.sources[bank.id], ...await scanBank(bank, config.sources[bank.id], config, today) })));
+  for (const { bank, source, loaded, campaigns } of scans) {
+    for (const url of loaded.keys()) loadedUrls.add(url);
 
-    // Auto-expire if the page says expired
-    if (analysis.status === 'likely_expired' && bank.status === 'active') {
-      log(`  📝 ${bank.name}: campanha parece expirada — a marcar como expirada`);
+    // Só damos o banco como verificado se alguma página de contas ou de campanha abriu
+    const relevant = [source.url, ...(source.campaignPages || [])];
+    if (!relevant.some(url => loaded.has(url))) unverified.push(bank.name);
+
+    const mainHtml = loaded.get(source.url);
+    if (mainHtml && bank.status === 'active' && campaigns.length === 0 &&
+        checkPageForCampaign(mainHtml, bank.id).status === 'likely_expired') {
       bank.status = 'expired';
-      bank.statusLabel = `Expirado (detetado automaticamente em ${today.toISOString().split('T')[0]})`;
+      bank.statusLabel = `Expirado (detetado automaticamente em ${today})`;
       hasChanges = true;
       changes.push(`${bank.name}: marcado como expirado`);
     }
 
-    // Check if expiry date has passed
-    if (bank.expiryDate && bank.status === 'active') {
-      const expiry = new Date(bank.expiryDate);
-      if (today > expiry) {
-        log(`  📝 ${bank.name}: data de expiração ultrapassada (${bank.expiryDate})`);
-        bank.status = 'expired';
-        bank.statusLabel = `Expirado em ${new Date(bank.expiryDate).toLocaleDateString('pt-PT')}`;
-        hasChanges = true;
-        changes.push(`${bank.name}: expirado (data ${bank.expiryDate} ultrapassada)`);
-      }
-    }
-
-    // Check for potential new dates (future expiry dates)
-    if (analysis.dates.length > 0 && bank.status === 'active') {
-      const futureDates = analysis.dates.filter(d => d > today);
-      if (futureDates.length > 0) {
-        const latestFuture = futureDates[0].toISOString().split('T')[0];
-        if (bank.expiryDate && latestFuture !== bank.expiryDate) {
-          log(`  ℹ️ ${bank.name}: possível nova data de expiração detetada: ${latestFuture} (atual: ${bank.expiryDate})`);
-          // Don't auto-update dates — just log for review
-          changes.push(`${bank.name}: possível nova data de expiração: ${latestFuture} (requer verificação manual)`);
-        }
-      }
-    }
-
-    // Bankinter: check rates
-    if (bank.id === 'bankinter' && analysis.rates.length > 0) {
-      const currentY1 = bank.calcParams.year1Rate * 100;
-      if (!analysis.rates.includes(currentY1)) {
-        log(`  ℹ️ Bankinter: taxas na página (${analysis.rates.join(', ')}%) diferem da atual (${currentY1}%). Requer verificação manual.`);
-        changes.push(`Bankinter: taxas podem ter mudado (encontrado: ${analysis.rates.join(', ')}%, atual: ${currentY1}%)`);
-      }
-    }
-
-    // Sanitize and enforce concise condition notes formatting
-    if (bank.conditionNote) {
-      // Remove conversational disclaimers and multi-sentence fluff
-      bank.conditionNote = bank.conditionNote
-        .replace(/Fidelização \d+ meses ·\s*/g, '')
-        .replace(/Sem comissões de manutenção ·\s*/g, '')
-        .replace(/\s*— nem todas as entidades patronais conseguem fazer isso, pelo que é essencial confirmar com o departamento de RH\/contabilidade antes de aderir/g, '')
-        .trim();
-    }
-    if (bank.newClientNote) {
-      bank.newClientNote = bank.newClientNote
-        .replace(/^Novo cliente:\s*/i, '')
-        .trim();
-    }
-
-    // Small delay between requests to be polite
-    await new Promise(r => setTimeout(r, 1500));
+    const entries = data.banks.filter(b => b.id === bank.id || b.id === `${bank.id}-campanha`);
+    found.push(...campaigns.filter(c => !isKnownCampaign(entries, c)));
   }
 
+  const previousKeys = new Set((data.detectedCampaigns || []).map(campaignKey));
+  const detected = mergeDetected(data.detectedCampaigns || [], found, loadedUrls, today);
+  for (const c of detected) {
+    if (!previousKeys.has(campaignKey(c))) {
+      hasChanges = true;
+      changes.push(`${c.bankName}: campanha nova até ${c.endDate} — ${c.url}`);
+    }
+  }
+
+  // Lê as condições das campanhas novas; as que passam a validação entram no ranking
+  const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+  if (!client && detected.length > 0) log('ℹ️ Sem ANTHROPIC_API_KEY: as campanhas novas aparecem no site, mas fora do ranking.');
+  const pending = [];
+  for (const c of detected) {
+    if (client && c.text && !c.reviewed) {
+      try {
+        const offer = await extractOffer(client, c.bankName, c, c.text);
+        const problems = validateOffer(offer, c.text);
+        if (problems.length === 0) {
+          applyOffer(data.banks, c, offer);
+          hasChanges = true;
+          changes.push(`${c.bankName}: campanha nova no ranking`);
+          continue;
+        }
+        c.reviewed = problems.join('; ');
+        log(`  ℹ️ ${c.bankName}: fica fora do ranking (${c.reviewed})`);
+      } catch (err) {
+        log(`  ❌ ${c.bankName}: não foi possível ler as condições (${err.message})`);
+      }
+    }
+    const { text, ...stored } = c;
+    pending.push(stored);
+  }
+  data.detectedCampaigns = pending;
+  data.unverifiedBanks = unverified;
+  if (unverified.length > 0) log(`⚠️ Sem acesso às páginas de: ${unverified.join(', ')}`);
+
   // 3. Always update lastUpdated to reflect the last verification date
-  data.lastUpdated = today.toISOString().split('T')[0];
+  data.lastUpdated = today;
   if (hasChanges) {
     data.dataVersion = (data.dataVersion || 1) + 1;
+  }
+
+  if (DRY_RUN) {
+    log('🧪 Simulação: nada foi gravado.');
+    changes.forEach(c => log(`  • ${c}`));
+    console.log(JSON.stringify({ detectedCampaigns: data.detectedCampaigns, unverifiedBanks: data.unverifiedBanks }, null, 2));
+    return;
   }
 
   // 4. Write updated data (always, so lastUpdated is persisted)
@@ -511,7 +527,7 @@ async function main() {
   log('═══════════════════════════════════════════');
 
   // 5. Save log
-  const logDate = today.toISOString().split('T')[0];
+  const logDate = today;
   const logPath = join(LOGS_DIR, `update-${logDate}.log`);
   writeFileSync(logPath, logLines.join('\n'), 'utf-8');
   log(`📝 Log guardado em: ${logPath}`);
