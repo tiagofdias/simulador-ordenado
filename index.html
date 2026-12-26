@@ -805,10 +805,11 @@ footer {
         <!-- Cards populated by JS -->
       </div>
 
-      <div class="clean-conditions-box" id="detectedSection" style="margin-top:1rem;" hidden>
+      <div class="clean-conditions-box" id="detectedSection" style="margin-top:1rem;">
         <div id="detectedTitle" class="clean-conditions-title">Campanhas novas, ainda fora do ranking</div>
         <div id="detectedList"></div>
         <p id="unverifiedNote" style="font-size:0.8rem;color:var(--text-secondary);"></p>
+        <a href="https://github.com/tiagofdias/simulador-ordenado/issues/new?title=Campanha%20em%20falta%3A%20&amp;body=Banco%3A%20%0ALiga%C3%A7%C3%A3o%3A%20%0APrazo%3A%20" target="_blank" rel="noopener" style="font-size:0.8rem;color:inherit;">Conheces uma campanha que falta aqui? Avisa-nos (requer conta no GitHub)</a>
       </div>
 
     </section>
@@ -865,8 +866,6 @@ function esc(value) {
 }
 
 function renderDetected() {
-  const section = document.getElementById('detectedSection');
-  section.hidden = DETECTED.length === 0 && UNVERIFIED.length === 0;
   document.getElementById('detectedTitle').hidden = DETECTED.length === 0;
   document.getElementById('detectedList').innerHTML = DETECTED.map(c => `
     <div class="kv-condition-row">
@@ -1159,7 +1158,7 @@ function render() {
           <div class="amount-header">Voucher Estimado</div>
           <div class="amount-main voucher">${formatMoney(finalValue)}</div>
         </div>
-        <div class="amount-sub">${esc(bank.bonusLabel || 'Cartão Continente')}</div>
+        <div class="amount-sub">Cartão Continente</div>
       `;
     } else if (bank.bonusType === 'voucher_amazon') {
       amountHtml = `

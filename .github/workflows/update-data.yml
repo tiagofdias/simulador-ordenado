@@ -29,8 +29,6 @@ jobs:
         run: node updater/update.js
         env:
           GITHUB_ACTIONS: 'true'
-          # Opcional: lê as condições das campanhas novas e põe-nas no ranking
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: 📊 Verificar se houve alterações
         id: check_changes

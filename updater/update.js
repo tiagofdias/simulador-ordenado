@@ -4,8 +4,7 @@
  * Este script corre diariamente via GitHub Actions e:
  * 0. Valida os URLs de todos os bancos — corrige automaticamente links partidos
  * 1. Consulta a taxa dos Certificados de Aforro no IGCP
- * 2. Procura campanhas de ordenado em cada banco (ver campaigns.js) e, com
- *    ANTHROPIC_API_KEY, lê as condições e põe-nas no ranking (ver extract.js)
+ * 2. Procura campanhas de ordenado em cada banco (ver campaigns.js)
  * 3. Atualiza o ficheiro data/banks.json
  * 4. Gera um log de cada execução
  *
@@ -20,9 +19,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import * as cheerio from 'cheerio';
-import Anthropic from '@anthropic-ai/sdk';
 import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, isKnownCampaign, mergeDetected } from './campaigns.js';
-import { applyOffer, extractOffer, validateOffer } from './extract.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -463,7 +460,7 @@ async function main() {
       changes.push(`${bank.name}: marcado como expirado`);
     }
 
-    const entries = data.banks.filter(b => b.id === bank.id || b.id.startsWith(`${bank.id}-campanha`));
+    const entries = data.banks.filter(b => b.id === bank.id);
     found.push(...campaigns.filter(c => !isKnownCampaign(entries, c)));
   }
 
@@ -476,31 +473,7 @@ async function main() {
     }
   }
 
-  // Lê as condições das campanhas novas; as que passam a validação entram no ranking
-  const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
-  if (!client && detected.length > 0) log('ℹ️ Sem ANTHROPIC_API_KEY: as campanhas novas aparecem no site, mas fora do ranking.');
-  const pending = [];
-  for (const c of detected) {
-    if (client && c.text && !c.reviewed) {
-      try {
-        const offer = await extractOffer(client, c.bankName, c, c.text);
-        const problems = validateOffer(offer, c.text);
-        if (problems.length === 0) {
-          applyOffer(data.banks, c, offer);
-          hasChanges = true;
-          changes.push(`${c.bankName}: campanha nova no ranking`);
-          continue;
-        }
-        c.reviewed = problems.join('; ');
-        log(`  ℹ️ ${c.bankName}: fica fora do ranking (${c.reviewed})`);
-      } catch (err) {
-        log(`  ❌ ${c.bankName}: não foi possível ler as condições (${err.message})`);
-      }
-    }
-    const { text, ...stored } = c;
-    pending.push(stored);
-  }
-  data.detectedCampaigns = pending;
+  data.detectedCampaigns = detected;
   data.unverifiedBanks = unverified;
   data.monitoredBanks = scans.length;
   log(`🔎 Bancos consultados: ${scans.length - unverified.length} de ${scans.length}`);

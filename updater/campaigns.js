@@ -12,8 +12,6 @@ const SALARY = /ordenado|sal[aá]rio|vencimento/i;
 const OFFER_TOPIC = /ordenado|domicili/i;
 const REWARD = /\d\s*€|campanha|receba|recebe\b|ganhe|oferta|oferecemos|pr[eé]mio|b[oó]nus/i;
 
-export const toNumber = s => Number(s.replace(/[\s.]/g, '').replace(',', '.'));
-
 export function readPage(html) {
   const $ = cheerio.load(html);
   $('script, style, noscript, nav, footer').remove();
@@ -59,7 +57,7 @@ export function findAmounts(headline) {
   for (const m of headline.matchAll(/(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,\d{2})?\s*€/g)) {
     const before = headline.slice(Math.max(0, m.index - 25), m.index);
     if (/(≥|>=?|m[ií]nimo(?: de)?|a partir de|superior(?:es)? a|pelo menos|acima de|desde)\s*$/i.test(before)) continue;
-    const value = toNumber(m[1]);
+    const value = Number(m[1].replace(/[\s.]/g, ''));
     if (value >= 20 && value <= 5000) out.add(value);
   }
   return [...out].sort((a, b) => a - b);
@@ -70,7 +68,7 @@ export function detectCampaign({ html, url, today }) {
   if (!OFFER_TOPIC.test(headline) || !REWARD.test(headline)) return null;
   const endDate = findEndDate(text, today);
   if (!endDate) return null;
-  return { url, title, amounts: findAmounts(headline), endDate, text };
+  return { url, title, amounts: findAmounts(headline), endDate };
 }
 
 export function findCampaignLinks(html, baseUrl) {
@@ -115,7 +113,7 @@ export function mergeDetected(previous, found, loadedUrls, today) {
     const key = campaignKey(c);
     const old = previous.find(p => campaignKey(p) === key);
     if (byKey.has(key) && !old) continue;
-    byKey.set(key, { ...c, firstSeen: old?.firstSeen || today, ...(old?.reviewed && { reviewed: old.reviewed }) });
+    byKey.set(key, { ...c, firstSeen: old?.firstSeen || today });
   }
   return [...byKey.values()];
 }

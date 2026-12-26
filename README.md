@@ -22,9 +22,11 @@ O script de atualização:
 
 Uma campanha nova aparece no site em "Campanhas novas, ainda fora do ranking", com ligação para o banco.
 
-Para que entre sozinha no ranking, cria o secret `ANTHROPIC_API_KEY` em **Settings** → **Secrets and variables** → **Actions**. O script lê então as condições com a Claude API e só as publica se o prémio, o salário mínimo e a comissão aparecerem em citações literais da página do banco. As restantes (por exemplo, cashback em compras) ficam na lista à parte. Cada campanha só é lida uma vez.
+Para a pôr no ranking, confirma as condições na página do banco e edita [`data/banks.json`](data/banks.json). Quando o prémio e o prazo coincidirem, a campanha sai da lista à parte.
 
-Quando um banco bloqueia o acesso, o site indica que não foi possível consultá-lo.
+Quando um banco bloqueia o acesso, o site indica que não foi possível consultá-lo. Os visitantes podem avisar de uma campanha em falta através de uma issue no GitHub.
+
+Tudo corre em serviços gratuitos: GitHub Actions e GitHub Pages.
 
 `node updater/update.js --dry-run` mostra o que seria encontrado, sem gravar nada.
 
@@ -62,7 +64,6 @@ O site está publicado no GitHub Pages e é atualizado automaticamente em cada p
 ├── updater/
 │   ├── update.js                 # Script de atualização automática
 │   ├── campaigns.js              # Deteção de campanhas
-│   ├── extract.js                # Leitura das condições (Claude API)
 │   ├── config.json               # Configuração das fontes
 │   └── logs/                     # Logs de execução
 ├── .github/
