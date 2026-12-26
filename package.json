@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "update": "node updater/update.js",
-    "serve": "npx -y serve@latest ."
+    "serve": "npx -y serve@latest .",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "cheerio": "^1.0.0",

@@ -1,0 +1,21 @@
+name: 🧪 Testar atualizador
+
+on:
+  pull_request:
+    paths: ['updater/**', 'test/**', 'package*.json', '.github/workflows/check-updater.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: npm test
+      - name: Procurar campanhas nos sites reais, sem gravar
+        run: node updater/update.js --dry-run

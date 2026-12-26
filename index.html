@@ -779,6 +779,14 @@ footer {
           <input type="range" id="sliderAge" min="18" max="70" step="1" value="32">
         </div>
 
+        <div class="control-field" id="spendField" hidden>
+          <div class="field-label">
+            <span id="spendLabel">Compras mensais</span>
+            <span class="field-value" id="valSpend">200 €</span>
+          </div>
+          <input type="range" id="sliderSpend" min="0" max="800" step="10" value="200" aria-labelledby="spendLabel">
+        </div>
+
         <div class="toggles-group">
           <label class="toggle-label">
             <input type="checkbox" id="chkCA" checked>
@@ -803,6 +811,13 @@ footer {
       <!-- BANK CARDS GRID -->
       <div class="bank-grid" id="bankList">
         <!-- Cards populated by JS -->
+      </div>
+
+      <div class="clean-conditions-box" id="detectedSection" style="margin-top:1rem;">
+        <div id="detectedTitle" class="clean-conditions-title">Campanhas novas com condições por confirmar</div>
+        <div id="detectedList"></div>
+        <p id="unverifiedNote" style="font-size:0.8rem;color:var(--text-secondary);"></p>
+        <a href="https://github.com/tiagofdias/simulador-ordenado/issues/new?title=Campanha%20em%20falta%3A%20&amp;body=Banco%3A%20%0ALiga%C3%A7%C3%A3o%3A%20%0APrazo%3A%20" target="_blank" rel="noopener" style="font-size:0.8rem;color:inherit;">Conheces uma campanha que falta aqui? Avisa-nos (requer conta no GitHub)</a>
       </div>
 
     </section>
@@ -849,6 +864,26 @@ const IS_RATE = 0.04; // Imposto do Selo 4%
 
 let BANKS_DATA = [];
 let CA_DATA = null;
+let DETECTED = [];
+let UNVERIFIED = [];
+let MONITORED = 0;
+
+// Parte dos textos vem das páginas dos bancos: nunca entra no HTML sem ser escapada
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+}
+
+function renderDetected() {
+  document.getElementById('detectedTitle').hidden = DETECTED.length === 0;
+  document.getElementById('detectedList').innerHTML = DETECTED.map(c => `
+    <div class="kv-condition-row">
+      <span class="kv-key">${esc(c.bankName)}</span>
+      <span class="kv-val">${esc(c.title)} · até ${esc(c.endDate.split('-').reverse().join('/'))} ·
+        <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit;">Ver condições no banco</a></span>
+    </div>`).join('');
+  document.getElementById('unverifiedNote').textContent = UNVERIFIED.length
+    ? `Bancos consultados hoje: ${MONITORED - UNVERIFIED.length} de ${MONITORED}. Não foi possível consultar: ${UNVERIFIED.join(', ')}. Confirma no site do banco se há campanhas novas.` : '';
+}
 
 function formatMoney(num) {
   if (num === null || num === undefined || isNaN(num)) return '—';
@@ -933,6 +968,14 @@ function calculateBankOutcome(bank, salary, balance, includeAnniversary, age) {
       clawback = gross;
       break;
     }
+    case 'cashback': {
+      const spend = +document.getElementById('sliderSpend').value;
+      gross = Math.round(params.initial + Math.min(spend * params.rate, params.monthlyCap) * params.months);
+      fees = Math.round(bank.fees.monthly * (24 - (bank.fees.freeMonths || 0)));
+      netBonus = gross - fees;
+      clawback = gross;
+      break;
+    }
     case 'fixed_voucher_amazon': {
       gross = params.voucherAmount;
       fees = 0;
@@ -984,6 +1027,11 @@ async function loadData() {
     
     BANKS_DATA = data.banks;
     CA_DATA = data.caRate;
+    const now = new Date().toISOString().slice(0, 10);
+    DETECTED = (data.detectedCampaigns || []).filter(c => c.endDate >= now);
+    UNVERIFIED = data.unverifiedBanks || [];
+    MONITORED = data.monitoredBanks || 0;
+    renderDetected();
 
     const [year, month, day] = data.lastUpdated.split('-').map(Number);
     const dateObj = new Date(year, month - 1, day);
@@ -1012,6 +1060,7 @@ function loadUrlParams() {
   if (p.get('s')) document.getElementById('sliderSalary').value = p.get('s');
   if (p.get('b')) document.getElementById('sliderBalance').value = p.get('b');
   if (p.get('a')) document.getElementById('sliderAge').value = p.get('a');
+  if (p.get('c')) document.getElementById('sliderSpend').value = p.get('c');
   if (p.get('ca') !== null) document.getElementById('chkCA').checked = p.get('ca') === '1';
   if (p.get('ann')) document.getElementById('chkAnniversary').checked = p.get('ann') === '1';
 }
@@ -1021,6 +1070,7 @@ function copyShareLink() {
   u.searchParams.set('s', document.getElementById('sliderSalary').value);
   u.searchParams.set('b', document.getElementById('sliderBalance').value);
   u.searchParams.set('a', document.getElementById('sliderAge').value);
+  u.searchParams.set('c', document.getElementById('sliderSpend').value);
   u.searchParams.set('ca', document.getElementById('chkCA').checked ? '1' : '0');
   u.searchParams.set('ann', document.getElementById('chkAnniversary').checked ? '1' : '0');
 
@@ -1053,6 +1103,14 @@ function render() {
 
   // Filter out expired offers (e.g. BPI)
   const activeBanks = BANKS_DATA.filter(b => b.status !== 'expired');
+
+  // Só pergunta pelas compras quando há uma campanha que devolve parte delas
+  const cashback = activeBanks.find(b => b.calcParams?.type === 'cashback');
+  document.getElementById('spendField').hidden = !cashback;
+  if (cashback) {
+    document.getElementById('spendLabel').textContent = `Compras mensais em ${cashback.calcParams.merchant} (${cashback.name})`;
+    document.getElementById('valSpend').textContent = formatMoney(+document.getElementById('sliderSpend').value);
+  }
 
   const evaluated = activeBanks.map(bank => {
     const isEligible = salary >= bank.minSalary;
@@ -1126,7 +1184,7 @@ function render() {
           <div class="amount-header">Voucher Estimado</div>
           <div class="amount-main voucher">${formatMoney(finalValue)}</div>
         </div>
-        <div class="amount-sub">Cartão Continente</div>
+        <div class="amount-sub">${esc(bank.bonusLabel || 'Cartão Continente')}</div>
       `;
     } else if (bank.bonusType === 'voucher_amazon') {
       amountHtml = `
@@ -1142,7 +1200,7 @@ function render() {
           <div class="amount-header">Lucro Líquido Real</div>
           <div class="amount-main">${formatMoney(finalValue)}</div>
         </div>
-        <div class="amount-sub">Após impostos e custos</div>
+        <div class="amount-sub">${bank.auto && !bank.taxed ? 'Após comissões' : 'Após impostos e custos'}</div>
       `;
     }
 
@@ -1151,7 +1209,7 @@ function render() {
       breakdownHtml = `
         <div class="financial-breakdown-box">
           <div class="breakdown-row">
-            <span class="breakdown-label"><strong>Bónus Bruto Prometido</strong> (${bank.bonusNote})</span>
+            <span class="breakdown-label"><strong>Bónus Bruto Prometido</strong> (${esc(bank.bonusNote)})</span>
             <span class="val-plus">+${formatMoney(grossBonus)}</span>
           </div>
           <div class="breakdown-row">
@@ -1170,16 +1228,16 @@ function render() {
     // STRUCTURED KEY-VALUE GRID FOR CLEAN VISUAL CONDITIONS
     const cleanNotesHtml = `
       <div class="clean-conditions-box">
-        <div class="clean-conditions-title">Requisitos & Condições — ${bank.name}</div>
+        <div class="clean-conditions-title">Requisitos & Condições — ${esc(bank.name)}</div>
         
         <div class="kv-condition-row">
           <span class="kv-key">Transferência</span>
-          <span class="kv-val">${bank.conditionNote}</span>
+          <span class="kv-val">${esc(bank.conditionNote)}</span>
         </div>
         
         <div class="kv-condition-row">
           <span class="kv-key">Novo Cliente</span>
-          <span class="kv-val">${bank.newClientNote}</span>
+          <span class="kv-val">${esc(bank.newClientNote)}</span>
         </div>
 
         ${clawbackPenalty > 0 ? `
@@ -1201,7 +1259,7 @@ function render() {
         <div class="card-header">
           <div class="card-title-group">
             ${rankBadgeHtml}
-            <div class="bank-title">${bank.name} ${eligibilityBadge}</div>
+            <div class="bank-title">${esc(bank.name)} ${eligibilityBadge}</div>
           </div>
           <div class="amount-box">
             ${amountHtml}
@@ -1213,10 +1271,10 @@ function render() {
 
         <div class="card-actions">
           <div class="expiry-text">
-            Campanha: <strong style="color:var(--text-primary);">${bank.statusLabel}</strong>
+            Campanha: <strong style="color:var(--text-primary);">${esc(bank.statusLabel)}</strong>
           </div>
-          <a href="${bank.url}" target="_blank" rel="noopener" class="btn-cta">
-            Aderir no ${bank.name}
+          <a href="${esc(bank.url)}" target="_blank" rel="noopener" class="btn-cta">
+            Aderir no ${esc(bank.name)}
           </a>
         </div>
       </div>
@@ -1229,6 +1287,7 @@ function render() {
 // Event Listeners
 document.getElementById('sliderSalary').addEventListener('input', render);
 document.getElementById('sliderBalance').addEventListener('input', render);
+document.getElementById('sliderSpend').addEventListener('input', render);
 document.getElementById('sliderAge').addEventListener('input', render);
 document.getElementById('chkCA').addEventListener('change', render);
 document.getElementById('chkAnniversary').addEventListener('change', render);
