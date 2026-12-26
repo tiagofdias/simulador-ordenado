@@ -9,7 +9,8 @@ const MONTH = MONTHS.join('|');
 const DATE = String.raw`(\d{1,2})(?:[\/\-.](\d{1,2})|\s+de\s+(${MONTH}))(?:(?:[\/\-.]|\s+de\s+)(20\d{2}|\d{2})(?!\d))?(?![\/\-.]?\d)`;
 
 const SALARY = /ordenado|sal[aá]rio|vencimento/i;
-const REWARD = /\d\s*€|campanha|receb|ganh|ofert|oferec|pr[eé]mio|b[oó]nus/i;
+const OFFER_TOPIC = /ordenado|domicili/i;
+const REWARD = /\d\s*€|campanha|receba|recebe\b|ganhe|oferta|oferecemos|pr[eé]mio|b[oó]nus/i;
 
 export const toNumber = s => Number(s.replace(/[\s.]/g, '').replace(',', '.'));
 
@@ -66,7 +67,7 @@ export function findAmounts(headline) {
 
 export function detectCampaign({ html, url, today }) {
   const { title, headline, text } = readPage(html);
-  if (!SALARY.test(headline) || !REWARD.test(headline)) return null;
+  if (!OFFER_TOPIC.test(headline) || !REWARD.test(headline)) return null;
   const endDate = findEndDate(text, today);
   if (!endDate) return null;
   return { url, title, amounts: findAmounts(headline), endDate, text };

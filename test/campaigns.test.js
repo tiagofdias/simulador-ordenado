@@ -101,3 +101,8 @@ test('ignora parâmetros de publicidade nas ligações', () => {
   const html = '<a href="/ordenado">x</a><a href="/ordenado?ad_source=sitep&utm_medium=b">y</a><a href="/doc?ref=1">ordenado</a>';
   assert.deepEqual(findCampaignLinks(html, 'https://b.pt/'), ['https://b.pt/ordenado', 'https://b.pt/doc?ref=1']);
 });
+test('um artigo sobre salários não é uma campanha', () => {
+  const body = 'Domicilie o ordenado. Campanha até 30/12.';
+  assert.equal(detect({ title: 'Simulador de salário líquido: calcule quanto vai receber', body }), null);
+  assert.equal(detect({ title: 'Quanto vai receber de ordenado em 2027', body }), null);
+});
