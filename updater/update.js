@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import * as cheerio from 'cheerio';
-import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, isKnownCampaign, mergeDetected } from './campaigns.js';
+import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, isKnownCampaign, mergeDetected, readPage } from './campaigns.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -360,6 +360,15 @@ async function scanBank(bank, source, config, today) {
       const campaign = detectCampaign({ html, url, today });
       if (campaign) {
         campaigns.push({ bankId: bank.id, bankName: bank.name, ...campaign });
+        if (DRY_RUN) {
+          const text = readPage(html).text;
+          let last = -1;
+          for (const m of text.matchAll(/€|IRS|fideliza/gi)) {
+            if (m.index < last) continue;
+            last = m.index + 160;
+            console.log(`TXT ${bank.id} ${url.split('/').pop()} | ${text.slice(Math.max(0, m.index - 140), last)}`);
+          }
+        }
         log(`  🎯 Campanha em ${url}: "${campaign.title}" · até ${campaign.endDate} · prémio ${campaign.amounts.join('/') || '?'} €`);
       } else {
         log(`  📄 Sem campanha de ordenado com prazo: ${url} (${cheerio.load(html)('title').first().text().trim().slice(0, 60)})`);
