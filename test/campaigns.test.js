@@ -97,3 +97,7 @@ test('expira pela data mesmo sem acesso ao site, mas não no último dia', () =>
   assert.equal(expireByDate(b, '2026-12-27'), true);
   assert.equal(b.statusLabel, 'Expirado em 26/12/2026');
 });
+test('ignora parâmetros de publicidade nas ligações', () => {
+  const html = '<a href="/ordenado">x</a><a href="/ordenado?ad_source=sitep&utm_medium=b">y</a><a href="/doc?ref=1">ordenado</a>';
+  assert.deepEqual(findCampaignLinks(html, 'https://b.pt/'), ['https://b.pt/ordenado', 'https://b.pt/doc?ref=1']);
+});

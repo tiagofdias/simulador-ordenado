@@ -123,10 +123,14 @@ export function applyOffer(banks, campaign, offer) {
     auto: true
   };
 
-  const extraId = `${base.id}-campanha`;
-  let index = banks.findIndex(b => b.id === extraId);
-  if (index >= 0) entry.id = extraId;
-  else if (base.status === 'expired' || base.auto) index = banks.indexOf(base);
-  if (index >= 0) banks[index] = entry;
-  else banks.splice(banks.indexOf(base) + 1, 0, { ...entry, id: extraId });
+  // Ocupa o lugar de uma oferta terminada, ou da versão anterior desta mesma página
+  const isOurs = b => b.id === base.id || b.id.startsWith(`${base.id}-campanha`);
+  const replaced = banks.find(b => isOurs(b) && b.auto && b.url === campaign.url) || banks.find(b => isOurs(b) && b.status === 'expired');
+  if (replaced) {
+    banks[banks.indexOf(replaced)] = { ...entry, id: replaced.id };
+    return;
+  }
+  let id = `${base.id}-campanha`;
+  for (let n = 2; banks.some(b => b.id === id); n++) id = `${base.id}-campanha-${n}`;
+  banks.splice(banks.indexOf(base) + 1, 0, { ...entry, id });
 }

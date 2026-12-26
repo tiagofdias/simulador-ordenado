@@ -453,7 +453,7 @@ async function main() {
       changes.push(`${bank.name}: marcado como expirado`);
     }
 
-    const entries = data.banks.filter(b => b.id === bank.id || b.id === `${bank.id}-campanha`);
+    const entries = data.banks.filter(b => b.id === bank.id || b.id.startsWith(`${bank.id}-campanha`));
     found.push(...campaigns.filter(c => !isKnownCampaign(entries, c)));
   }
 

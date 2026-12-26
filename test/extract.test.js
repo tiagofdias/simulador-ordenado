@@ -49,3 +49,10 @@ test('lê o JSON só quando a resposta terminou normalmente', async () => {
   assert.deepEqual(await extractOffer(client({ stop_reason: 'end_turn', content }), 'Bankinter', campaign, text), offer);
   await assert.rejects(extractOffer(client({ stop_reason: 'refusal', content: [] }), 'Bankinter', campaign, text));
 });
+test('duas campanhas do mesmo banco ficam ambas no ranking', () => {
+  const b = banks(); b[0].status = 'expired';
+  applyOffer(b, campaign, offer);
+  applyOffer(b, { ...campaign, url: 'https://www.bankinter.pt/clientes-atuais' }, offer);
+  assert.deepEqual(b.map(x => x.id), ['bankinter', 'bankinter-campanha']);
+  assert.equal(new Set(b.map(x => x.url)).size, 2);
+});

@@ -82,6 +82,7 @@ export function findCampaignLinks(html, baseUrl) {
     if (url.protocol !== 'https:' || url.host !== host || /\.(pdf|docx?|xlsx?|zip)$/i.test(url.pathname)) return;
     if (!SALARY.test(url.pathname) && !SALARY.test($(el).text())) return;
     url.hash = '';
+    for (const key of [...url.searchParams.keys()]) if (/^(ad_|utm_)/.test(key)) url.searchParams.delete(key);
     links.add(url.href);
   });
   return [...links];
