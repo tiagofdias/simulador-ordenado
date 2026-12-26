@@ -13,16 +13,19 @@ Os dados dos bancos e da taxa dos Certificados de Aforro são atualizados automa
 
 O script de atualização:
 1. Procura páginas de domiciliação de ordenado no site de cada banco, incluindo páginas novas
-2. Retira as campanhas terminadas e deteta as novas (prémio e prazo de adesão)
-3. Consulta a taxa dos Certificados de Aforro no IGCP
-4. Se houver alterações, atualiza o ficheiro `data/banks.json` e faz commit automático
-5. O GitHub Pages republica automaticamente
+2. Retira as campanhas terminadas e deteta as novas
+3. Lê o prémio, o ordenado mínimo e as comissões, calcula o lucro e põe a campanha no ranking
+4. Consulta a taxa dos Certificados de Aforro no IGCP
+5. Se houver alterações, atualiza o ficheiro `data/banks.json` e faz commit automático
+6. O GitHub Pages republica automaticamente
 
 ### Campanhas novas
 
-Uma campanha nova aparece no site em "Campanhas novas, ainda fora do ranking", com ligação para o banco.
+Uma campanha nova entra sozinha no ranking quando a página indica com clareza o prémio, o ordenado mínimo, a comissão e a fidelização. Se faltar um destes dados, ou se houver valores contraditórios, aparece em "Campanhas novas com condições por confirmar", com ligação para o banco.
 
-Para a pôr no ranking, confirma as condições na página do banco e edita [`data/banks.json`](data/banks.json). Quando o prémio e o prazo coincidirem, a campanha sai da lista à parte.
+Quando o banco oferece dinheiro ou pontos à escolha, conta o dinheiro. Se a página não referir IRS, o cartão da oferta diz isso mesmo. Nas campanhas que devolvem parte das compras, o lucro depende do valor de compras escolhido no simulador.
+
+Para corrigir ou acrescentar uma campanha à mão, edita [`data/banks.json`](data/banks.json). As entradas automáticas têm `"auto": true`; retira esse campo para o atualizador não as alterar.
 
 Quando um banco bloqueia o acesso, o site indica que não foi possível consultá-lo. Os visitantes podem avisar de uma campanha em falta através de uma issue no GitHub.
 
@@ -64,6 +67,7 @@ O site está publicado no GitHub Pages e é atualizado automaticamente em cada p
 ├── updater/
 │   ├── update.js                 # Script de atualização automática
 │   ├── campaigns.js              # Deteção de campanhas
+│   ├── conditions.js             # Leitura das condições e entrada no ranking
 │   ├── config.json               # Configuração das fontes
 │   └── logs/                     # Logs de execução
 ├── .github/

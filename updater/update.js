@@ -5,8 +5,9 @@
  * 0. Valida os URLs de todos os bancos — corrige automaticamente links partidos
  * 1. Consulta a taxa dos Certificados de Aforro no IGCP
  * 2. Procura campanhas de ordenado em cada banco (ver campaigns.js)
- * 3. Atualiza o ficheiro data/banks.json
- * 4. Gera um log de cada execução
+ * 3. Lê as condições e põe as campanhas no ranking (ver conditions.js)
+ * 4. Atualiza o ficheiro data/banks.json
+ * 5. Gera um log de cada execução
  *
  * Com --dry-run não escreve nada: só mostra o que encontrou.
  * 
@@ -19,7 +20,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import * as cheerio from 'cheerio';
-import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, isKnownCampaign, mergeDetected, readPage } from './campaigns.js';
+import { campaignKey, detectCampaign, expireByDate, findCampaignLinks, mergeDetected, readPage } from './campaigns.js';
+import { rankCampaigns } from './conditions.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -359,16 +361,7 @@ async function scanBank(bank, source, config, today) {
       for (const link of findCampaignLinks(html, url)) if (!queue.includes(link)) queue.push(link);
       const campaign = detectCampaign({ html, url, today });
       if (campaign) {
-        campaigns.push({ bankId: bank.id, bankName: bank.name, ...campaign });
-        if (DRY_RUN) {
-          const text = readPage(html).text;
-          let last = -1;
-          for (const m of text.matchAll(/€|IRS|fideliza/gi)) {
-            if (m.index < last) continue;
-            last = m.index + 160;
-            console.log(`TXT ${bank.id} ${url.split('/').pop()} | ${text.slice(Math.max(0, m.index - 140), last)}`);
-          }
-        }
+        campaigns.push({ bankId: bank.id, bankName: bank.name, ...campaign, text: readPage(html).text });
         log(`  🎯 Campanha em ${url}: "${campaign.title}" · até ${campaign.endDate} · prémio ${campaign.amounts.join('/') || '?'} €`);
       } else {
         log(`  📄 Sem campanha de ordenado com prazo: ${url} (${cheerio.load(html)('title').first().text().trim().slice(0, 60)})`);
@@ -469,12 +462,17 @@ async function main() {
       changes.push(`${bank.name}: marcado como expirado`);
     }
 
-    const entries = data.banks.filter(b => b.id === bank.id);
-    found.push(...campaigns.filter(c => !isKnownCampaign(entries, c)));
+    found.push(...campaigns);
   }
 
+  // 3. Calcular as condições e pôr no ranking; o que não se conseguir ler fica na lista à parte
+  const ranked = rankCampaigns(data.banks, found, loadedUrls, today);
+  if (ranked.changes.length > 0) hasChanges = true;
+  changes.push(...ranked.changes);
+  for (const c of ranked.pending) log(`❔ ${c.bankName}: fora do ranking (${c.problems.join('; ')}) — ${c.url}`);
+
   const previousKeys = new Set((data.detectedCampaigns || []).map(campaignKey));
-  const detected = mergeDetected(data.detectedCampaigns || [], found, loadedUrls, today);
+  const detected = mergeDetected(data.detectedCampaigns || [], ranked.pending, loadedUrls, today);
   for (const c of detected) {
     if (!previousKeys.has(campaignKey(c))) {
       hasChanges = true;
@@ -488,7 +486,7 @@ async function main() {
   log(`🔎 Bancos consultados: ${scans.length - unverified.length} de ${scans.length}`);
   if (unverified.length > 0) log(`⚠️ Sem acesso às páginas de: ${unverified.join(', ')}`);
 
-  // 3. Always update lastUpdated to reflect the last verification date
+  // 4. Always update lastUpdated to reflect the last verification date
   data.lastUpdated = today;
   if (hasChanges) {
     data.dataVersion = (data.dataVersion || 1) + 1;
@@ -497,11 +495,11 @@ async function main() {
   if (DRY_RUN) {
     log('🧪 Simulação: nada foi gravado.');
     changes.forEach(c => log(`  • ${c}`));
-    console.log(JSON.stringify({ detectedCampaigns: data.detectedCampaigns, unverifiedBanks: data.unverifiedBanks, monitoredBanks: data.monitoredBanks }, null, 2));
+    console.log(JSON.stringify({ ranking: data.banks.filter(b => b.auto), detectedCampaigns: data.detectedCampaigns, unverifiedBanks: data.unverifiedBanks, monitoredBanks: data.monitoredBanks }, null, 2));
     return;
   }
 
-  // 4. Write updated data (always, so lastUpdated is persisted)
+  // 5. Write updated data (always, so lastUpdated is persisted)
   writeFileSync(DATA_PATH, JSON.stringify(data, null, 2), 'utf-8');
 
   log('');
@@ -520,7 +518,7 @@ async function main() {
 
   log('═══════════════════════════════════════════');
 
-  // 5. Save log
+  // 6. Save log
   const logDate = today;
   const logPath = join(LOGS_DIR, `update-${logDate}.log`);
   writeFileSync(logPath, logLines.join('\n'), 'utf-8');
