@@ -80,7 +80,7 @@ const BONUS_TYPE = { dinheiro: 'dinheiro', cartao: 'voucher', pontos: 'voucher' 
 
 /** Põe a oferta no ranking: substitui a campanha expirada do banco ou acrescenta uma entrada. */
 export function applyOffer(banks, campaign, offer) {
-  const base = banks.find(b => b.id === campaign.bankId);
+  const base = banks.find(b => b.id === campaign.bankId) || { id: campaign.bankId, name: campaign.bankName };
   const tiers = [...offer.tiers].sort((a, b) => b.minSalary - a.minSalary);
   const minSalary = tiers.at(-1).minSalary;
   const monthly = Number((offer.fee / PERIOD_MONTHS[offer.feePeriod] * (offer.feeIncludesStampDuty ? 1 : 1.04)).toFixed(2));
@@ -128,6 +128,10 @@ export function applyOffer(banks, campaign, offer) {
   const replaced = banks.find(b => isOurs(b) && b.auto && b.url === campaign.url) || banks.find(b => isOurs(b) && b.status === 'expired');
   if (replaced) {
     banks[banks.indexOf(replaced)] = { ...entry, id: replaced.id };
+    return;
+  }
+  if (!banks.includes(base)) {
+    banks.push(entry);
     return;
   }
   let id = `${base.id}-campanha`;

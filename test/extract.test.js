@@ -56,3 +56,9 @@ test('duas campanhas do mesmo banco ficam ambas no ranking', () => {
   assert.deepEqual(b.map(x => x.id), ['bankinter', 'bankinter-campanha']);
   assert.equal(new Set(b.map(x => x.url)).size, 2);
 });
+test('um banco que ainda não estava no simulador entra com a campanha', () => {
+  const b = banks();
+  applyOffer(b, { ...campaign, bankId: 'bancoctt', bankName: 'Banco CTT' }, offer);
+  assert.equal(b[1].id, 'bancoctt');
+  assert.equal(b[1].name, 'Banco CTT');
+});

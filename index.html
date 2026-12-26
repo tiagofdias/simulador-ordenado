@@ -857,6 +857,7 @@ let BANKS_DATA = [];
 let CA_DATA = null;
 let DETECTED = [];
 let UNVERIFIED = [];
+let MONITORED = 0;
 
 // Parte dos textos vem das páginas dos bancos: nunca entra no HTML sem ser escapada
 function esc(value) {
@@ -874,7 +875,7 @@ function renderDetected() {
         <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit;">Ver condições no banco</a></span>
     </div>`).join('');
   document.getElementById('unverifiedNote').textContent = UNVERIFIED.length
-    ? `Não foi possível consultar hoje: ${UNVERIFIED.join(', ')}. Confirma no site do banco se há campanhas novas.` : '';
+    ? `Bancos consultados hoje: ${MONITORED - UNVERIFIED.length} de ${MONITORED}. Não foi possível consultar: ${UNVERIFIED.join(', ')}. Confirma no site do banco se há campanhas novas.` : '';
 }
 
 function formatMoney(num) {
@@ -1014,6 +1015,7 @@ async function loadData() {
     const now = new Date().toISOString().slice(0, 10);
     DETECTED = (data.detectedCampaigns || []).filter(c => c.endDate >= now);
     UNVERIFIED = data.unverifiedBanks || [];
+    MONITORED = data.monitoredBanks || 0;
     renderDetected();
 
     const [year, month, day] = data.lastUpdated.split('-').map(Number);

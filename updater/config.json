@@ -7,6 +7,7 @@
       "fallbackSearchQuery": "Certificados Aforro Série F taxa base IGCP site:igcp.pt"
     },
     "bankinter": {
+      "name": "Bankinter",
       "url": "https://www.bankinter.pt/dia-a-dia/contas-oferta/conta-mais-ordenado",
       "fallbackUrl": "https://www.bankinter.pt",
       "description": "Conta Mais Ordenado Bankinter — taxas e condições",
@@ -21,6 +22,7 @@
       ]
     },
     "bpi": {
+      "name": "Banco BPI",
       "url": "https://www.bancobpi.pt/particulares/contas",
       "fallbackUrl": "https://www.bancobpi.pt/particulares/contas",
       "description": "Campanha BPI domiciliação de ordenado",
@@ -33,6 +35,7 @@
       ]
     },
     "bcp": {
+      "name": "Millennium BCP",
       "url": "https://www.millenniumbcp.pt/campanhas/domiciliacao-ordenado",
       "fallbackUrl": "https://www.millenniumbcp.pt",
       "description": "Campanha Millennium BCP domiciliação de ordenado",
@@ -44,6 +47,7 @@
       ]
     },
     "abanca": {
+      "name": "ABANCA",
       "url": "https://www.abanca.pt/pt/contas/campanha-domiciliacao-ordenado/",
       "fallbackUrl": "https://www.abanca.pt",
       "description": "Campanha ABANCA domiciliação de ordenado",
@@ -54,6 +58,7 @@
       ]
     },
     "activobank": {
+      "name": "ActivoBank",
       "url": "https://www.activobank.pt/ordenado",
       "fallbackUrl": "https://www.activobank.pt",
       "description": "Campanha ActivoBank domiciliação de ordenado",
@@ -64,6 +69,7 @@
       ]
     },
     "santander": {
+      "name": "Santander",
       "url": "https://www.santander.pt/campanhas/vantagens-ordenado",
       "fallbackUrl": "https://www.santander.pt",
       "description": "Campanha Santander domiciliação de ordenado",
@@ -77,6 +83,7 @@
       ]
     },
     "cgd": {
+      "name": "Caixa Geral de Depósitos",
       "url": "https://www.cgd.pt/Particulares/Contas/Pages/Conta-Caixa.aspx",
       "fallbackUrl": "https://www.cgd.pt/Particulares/Contas",
       "description": "Caixa Geral de Depósitos — Conta Caixa Ordenado",
@@ -89,6 +96,7 @@
       ]
     },
     "novobanco": {
+      "name": "Novo Banco",
       "url": "https://www.novobanco.pt/particulares/contas",
       "fallbackUrl": "https://www.novobanco.pt",
       "description": "Novo Banco — Contas e Domiciliação de Ordenado",
@@ -101,6 +109,7 @@
       ]
     },
     "montepio": {
+      "name": "Banco Montepio",
       "url": "https://www.bancomontepio.pt/particulares",
       "fallbackUrl": "https://www.bancomontepio.pt",
       "description": "Banco Montepio — Solução Ordenado",
@@ -110,6 +119,7 @@
       ]
     },
     "creditoagricola": {
+      "name": "Crédito Agrícola",
       "url": "https://www.creditoagricola.pt/para-mim/contas/conta-ordenado",
       "fallbackUrl": "https://www.creditoagricola.pt",
       "description": "Crédito Agrícola — Conta Ordenado",
@@ -117,6 +127,100 @@
         "status",
         "minSalary"
       ]
+    },
+    "bancoctt": {
+      "name": "Banco CTT",
+      "url": "https://www.bancoctt.pt/",
+      "campaignPages": [
+        "https://www.bancoctt.pt/as-suas-poupancas/conta-poupanca-livre"
+      ]
+    },
+    "bbva": {
+      "name": "BBVA",
+      "url": "https://www.bbva.pt/",
+      "campaignPages": [
+        "https://www.bbva.pt/pessoas/produtos/contas/ordenado-domiciliacao.html"
+      ]
+    },
+    "big": {
+      "name": "Banco BiG",
+      "url": "https://big.pt/"
+    },
+    "best": {
+      "name": "Banco Best",
+      "url": "https://www.bancobest.pt/ptg/HomePage"
+    },
+    "openbank": {
+      "name": "Openbank",
+      "url": "https://www.openbank.pt/"
+    },
+    "moey": {
+      "name": "moey!",
+      "url": "https://moey.pt/"
+    },
+    "revolut": {
+      "name": "Revolut",
+      "url": "https://www.revolut.com/pt-PT/"
+    },
+    "traderepublic": {
+      "name": "Trade Republic",
+      "url": "https://traderepublic.com/pt-pt"
+    },
+    "n26": {
+      "name": "N26",
+      "url": "https://n26.com/pt-pt"
+    },
+    "bunq": {
+      "name": "bunq",
+      "url": "https://www.bunq.com/pt-pt"
+    },
+    "novobancoacores": {
+      "name": "novobanco dos Açores",
+      "url": "https://www.novobancodosacores.pt/"
+    },
+    "cemah": {
+      "name": "Caixa Económica da Misericórdia de Angra do Heroísmo",
+      "url": "https://cemah.pt/"
+    },
+    "ccamtv": {
+      "name": "Caixa Agrícola de Torres Vedras",
+      "url": "https://ccamtv.pt/"
+    },
+    "ccammafra": {
+      "name": "Caixa Agrícola de Mafra",
+      "url": "https://www.ccammafra.pt/"
+    },
+    "ccamleiria": {
+      "name": "Caixa de Crédito de Leiria",
+      "url": "https://www.caixacreditoleiria.pt/"
+    },
+    "bancoinvest": {
+      "name": "Banco Invest",
+      "url": "https://www.bancoinvest.pt/"
+    },
+    "carregosa": {
+      "name": "Banco Carregosa",
+      "url": "https://www.bancocarregosa.com/"
+    },
+    "atlantico": {
+      "name": "Banco Atlântico Europa",
+      "url": "https://www.atlantico.eu/"
+    },
+    "baieuropa": {
+      "name": "Banco BAI Europa",
+      "url": "https://www.bancobaieuropa.pt/"
+    },
+    "bni": {
+      "name": "BNI Europa",
+      "url": "https://www.bnieuropa.pt/"
+    },
+    "bpg": {
+      "name": "Banco Português de Gestão",
+      "url": "https://www.bpg.pt/"
+    },
+    "finantia": {
+      "name": "Banco Finantia",
+      "url": "https://www.finantia.pt/"
     }
   },
   "settings": {

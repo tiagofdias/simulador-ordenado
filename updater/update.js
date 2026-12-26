@@ -365,7 +365,7 @@ async function scanBank(bank, source, config, today) {
         campaigns.push({ bankId: bank.id, bankName: bank.name, ...campaign });
         log(`  🎯 Campanha em ${url}: "${campaign.title}" · até ${campaign.endDate} · prémio ${campaign.amounts.join('/') || '?'} €`);
       } else {
-        log(`  📄 Sem campanha de ordenado com prazo: ${url}`);
+        log(`  📄 Sem campanha de ordenado com prazo: ${url} (${cheerio.load(html)('title').first().text().trim().slice(0, 60)})`);
       }
     } catch (err) {
       log(`  ❌ ${url}: ${err.message}`);
@@ -434,9 +434,12 @@ async function main() {
   const loadedUrls = new Set();
   const unverified = [];
   // Sites diferentes em paralelo; dentro de cada site, uma página de cada vez
-  const scans = await Promise.all(data.banks
-    .filter(b => config.sources[b.id])
-    .map(async bank => ({ bank, source: config.sources[bank.id], ...await scanBank(bank, config.sources[bank.id], config, today) })));
+  const scans = await Promise.all(Object.entries(config.sources)
+    .filter(([id]) => id !== 'igcp_ca')
+    .map(async ([id, source]) => {
+      const bank = data.banks.find(b => b.id === id) || { id, name: source.name };
+      return { bank, source, ...await scanBank(bank, source, config, today) };
+    }));
   for (const { bank, source, loaded, campaigns } of scans) {
     for (const url of loaded.keys()) loadedUrls.add(url);
 
@@ -492,6 +495,8 @@ async function main() {
   }
   data.detectedCampaigns = pending;
   data.unverifiedBanks = unverified;
+  data.monitoredBanks = scans.length;
+  log(`🔎 Bancos consultados: ${scans.length - unverified.length} de ${scans.length}`);
   if (unverified.length > 0) log(`⚠️ Sem acesso às páginas de: ${unverified.join(', ')}`);
 
   // 3. Always update lastUpdated to reflect the last verification date
@@ -503,7 +508,7 @@ async function main() {
   if (DRY_RUN) {
     log('🧪 Simulação: nada foi gravado.');
     changes.forEach(c => log(`  • ${c}`));
-    console.log(JSON.stringify({ detectedCampaigns: data.detectedCampaigns, unverifiedBanks: data.unverifiedBanks }, null, 2));
+    console.log(JSON.stringify({ detectedCampaigns: data.detectedCampaigns, unverifiedBanks: data.unverifiedBanks, monitoredBanks: data.monitoredBanks }, null, 2));
     return;
   }
 
