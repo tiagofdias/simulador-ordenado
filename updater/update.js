@@ -434,18 +434,25 @@ async function main() {
   const loadedUrls = new Set();
   const unverified = [];
   // Sites diferentes em paralelo; dentro de cada site, uma página de cada vez
+  const scan = async (bank, source) => {
+    const result = await scanBank(bank, source, config, today);
+    // Só damos o banco como verificado se alguma página de contas ou de campanha abriu
+    const verified = [source.url, ...(source.campaignPages || [])].some(url => result.loaded.has(url));
+    return { bank, source, verified, ...result };
+  };
   const scans = await Promise.all(Object.entries(config.sources)
     .filter(([id]) => id !== 'igcp_ca')
-    .map(async ([id, source]) => {
-      const bank = data.banks.find(b => b.id === id) || { id, name: source.name };
-      return { bank, source, ...await scanBank(bank, source, config, today) };
-    }));
-  for (const { bank, source, loaded, campaigns } of scans) {
+    .map(([id, source]) => scan(data.banks.find(b => b.id === id) || { id, name: source.name }, source)));
+
+  // Falhas passageiras (DNS, ligação): uma segunda volta, um banco de cada vez
+  for (const [i, { bank, source, verified }] of scans.entries()) {
+    if (!verified) scans[i] = await scan(bank, source);
+  }
+
+  for (const { bank, source, verified, loaded, campaigns } of scans) {
     for (const url of loaded.keys()) loadedUrls.add(url);
 
-    // Só damos o banco como verificado se alguma página de contas ou de campanha abriu
-    const relevant = [source.url, ...(source.campaignPages || [])];
-    if (!relevant.some(url => loaded.has(url))) unverified.push(bank.name);
+    if (!verified) unverified.push(bank.name);
 
     const mainHtml = loaded.get(source.url);
     if (mainHtml && bank.status === 'active' && campaigns.length === 0 &&
