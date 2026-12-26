@@ -368,7 +368,7 @@ async function scanBank(bank, source, config, today) {
         log(`  📄 Sem campanha de ordenado com prazo: ${url} (${cheerio.load(html)('title').first().text().trim().slice(0, 60)})`);
       }
     } catch (err) {
-      log(`  ❌ ${url}: ${err.message}`);
+      log(`  ❌ ${url}: ${err.message}${err.cause ? ` (${err.cause.code || err.cause.message})` : ''}`);
     }
     await new Promise(r => setTimeout(r, 1000));
   }
