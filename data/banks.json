@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-26",
-  "dataVersion": 119,
+  "lastUpdated": "2026-12-27",
+  "dataVersion": 120,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -324,7 +324,6 @@
     "Bankinter",
     "Banco Best",
     "Revolut",
-    "Caixa Económica da Misericórdia de Angra do Heroísmo",
     "Caixa Agrícola de Torres Vedras",
     "Banco Carregosa"
   ],
