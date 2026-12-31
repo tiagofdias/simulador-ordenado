@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-30",
-  "dataVersion": 123,
+  "lastUpdated": "2026-12-31",
+  "dataVersion": 124,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -132,10 +132,10 @@
     {
       "id": "santander",
       "name": "Santander",
-      "expiryDate": "2026-12-30",
+      "expiryDate": "2026-12-31",
       "url": "https://www.santander.pt/campanhas/vantagens-ordenado",
       "status": "active",
-      "statusLabel": "Ativo até 30/12/2026",
+      "statusLabel": "Ativo até 31/12/2026",
       "minSalary": 850,
       "bonusType": "dinheiro",
       "bonusLabel": "Crédito na conta",
