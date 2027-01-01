@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-31",
-  "dataVersion": 124,
+  "lastUpdated": "2027-01-01",
+  "dataVersion": 125,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -132,10 +132,10 @@
     {
       "id": "santander",
       "name": "Santander",
-      "expiryDate": "2026-12-31",
+      "expiryDate": "2027-02-25",
       "url": "https://www.santander.pt/campanhas/vantagens-ordenado",
       "status": "active",
-      "statusLabel": "Ativo até 31/12/2026",
+      "statusLabel": "Ativo até 25/02/2027",
       "minSalary": 850,
       "bonusType": "dinheiro",
       "bonusLabel": "Crédito na conta",
@@ -167,10 +167,10 @@
     {
       "id": "bpi",
       "name": "Banco BPI",
-      "expiryDate": "2026-12-31",
+      "expiryDate": "2027-01-31",
       "url": "https://www.bancobpi.pt/campanha-domiciliar-ordenado",
       "status": "active",
-      "statusLabel": "Ativo até 31/12/2026",
+      "statusLabel": "Ativo até 31/01/2027",
       "minSalary": 900,
       "bonusType": "voucher",
       "bonusLabel": "Cartão Continente",
@@ -318,6 +318,18 @@
         "não encontrei a comissão de manutenção"
       ],
       "firstSeen": "2026-12-26"
+    },
+    {
+      "bankId": "activobank",
+      "bankName": "ActivoBank",
+      "url": "https://www.activobank.pt/ordenado-activo",
+      "title": "Domiciliar o Ordenado ActivoBank | Abertura e gestão 100% digital",
+      "amounts": [],
+      "endDate": "2027-03-31",
+      "problems": [
+        "não encontrei o prémio associado a um ordenado mínimo"
+      ],
+      "firstSeen": "2027-01-01"
     }
   ],
   "unverifiedBanks": [
