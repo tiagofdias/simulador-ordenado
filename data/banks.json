@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2027-01-01",
-  "dataVersion": 125,
+  "lastUpdated": "2027-01-02",
+  "dataVersion": 126,
   "caRate": {
     "serieF": {
       "baseRate": 0.025,
@@ -337,8 +337,10 @@
     "Banco Best",
     "Revolut",
     "Caixa Agrícola de Torres Vedras",
+    "Caixa Agrícola de Mafra",
     "Banco Invest",
-    "Banco Carregosa"
+    "Banco Carregosa",
+    "Banco Atlântico Europa"
   ],
   "monitoredBanks": 32
 }
